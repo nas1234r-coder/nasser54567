@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نشاط التوصيل التفاعلي - متجاوب للموبايل</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght=700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* يمنع السحب الافتراضي للمتصفح لتسهيل التوصيل */
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background-color: #f4f9f4;
+            font-family: 'Noto Naskh Arabic', serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            position: relative;
+        }
+
+        .main-frame {
+            background-color: #ffffff;
+            border: 5px solid #4caf50;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 1150px;
+            height: 96vh;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.06);
+            position: relative;
+            z-index: 5;
+        }
+
+        .game-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+            padding: 5px;
+            min-height: 0;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            height: 100%;
+            flex: 1;
+            z-index: 2;
+        }
+
+        .column.text-column {
+            justify-content: flex-start;
+            gap: 15px;
+        }
+
+        .header-box-right {
+            background-color: #fffde7;
+            border: 2px dashed #ffd54f;
+            border-radius: 14px;
+            padding: 12px 15px;
+            text-align: right;
+            font-size: 1.2rem;
+            color: #e65100;
+            font-weight: 700;
+            line-height: 1.5;
+            width: 100%;
+            box-shrink: 0;
+        }
+
+        .text-card {
+            background: #ffffff;
+            border: 4px solid #4caf50;
+            border-radius: 20px;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            max-height: 35%;
+            transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+        }
+
+        .text-card.selected {
+            background-color: #fffde7;
+        }
+
+        .text-phrase {
+            font-size: 1.8rem;
+            color: #2c3e50;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .column.images-column {
+            justify-content: space-around;
+            align-items: center;
+            height: 100%;
+        }
+
+        .character-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            height: 45%; 
+            width: fit-content;
+        }
+
+        .img-wrapper {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: fit-content;
+        }
+
+        .character-container img {
+            width: auto;
+            height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* نقاط التوصيل */
+        .dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #ffeb3b;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 0 3px #fbc02d;
+            position: absolute;
+            z-index: 10;
+        }
+
+        /* تموضع النقاط الافتراضي للكمبيوتر (يمين ويسار) */
+        .text-dot { left: -14px; top: 50%; transform: translateY(-50%); }
+        .char-dot { right: -12px; top: 50%; transform: translateY(-50%); }
+
+        .svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .feedback-marks-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .feedback-mark {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-size: 1.6rem;
+            background: #ffffff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .footer-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-top: 10px;
+            flex-shrink: 0;
+        }
+
+        .control-btn {
+            font-family: 'Noto Naskh Arabic', serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 8px 25px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #ffffff;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .control-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-check { background-color: #2196f3; }
+        .btn-reset { background-color: #4caf50; }
+        .btn-exit { background-color: #f44336; }
+
+        .celebration-element {
+            position: absolute;
+            bottom: -100px;
+            font-size: 3rem;
+            z-index: 999;
+            pointer-events: none;
+            animation: floatUp 3.5s ease-in forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* 📱 تفاصيل التجاوب الذكي الخاصة بالموبايل والتابلت الشاقولي */
+        @media (max-width: 768px) {
+            .main-frame {
+                height: 98vh;
+                padding: 10px;
+            }
+            .game-area {
+                flex-direction: column; /* تحويل العناصر عمودياً للموبايل */
+                gap: 15px;
+            }
+            .column {
+                width: 100%;
+                height: 46%;
+                justify-content: space-between;
+            }
+            .column.text-column {
+                gap: 8px;
+            }
+            .header-box-right {
+                font-size: 1rem;
+                padding: 8px 12px;
+            }
+            .text-phrase {
+                font-size: 1.3rem; /* تصغير متناسق للخط ليناسب شاشة الهاتف */
+            }
+            .text-card {
+                padding: 10px;
+                max-height: 30%;
+            }
+            .column.images-column {
+                flex-direction: row; /* عرض الصور بجانب بعضها لتوفير مساحة عمودية */
+                justify-content: space-around;
+                align-items: flex-end;
+            }
+            .character-container {
+                height: 85%;
+                width: 40%;
+            }
+
+            /* إعادة تموضع النقاط لتصبح في الأسفل للأعلى (توصيل رأسي) */
+            .text-dot {
+                left: 50%;
+                bottom: -12px;
+                top: auto;
+                transform: translateX(-50%);
+            }
+            .char-dot {
+                left: 50%;
+                top: -12px;
+                right: auto;
+                transform: translateX(-50%);
+            }
+            .feedback-mark {
+                font-size: 1.3rem;
+                width: 34px;
+                height: 34px;
+            }
+            .control-btn {
+                padding: 8px 15px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-frame">
+        <div class="game-area" id="gameArea">
+            <svg class="svg-layer" id="svgLayer"></svg>
+            <div class="feedback-marks-layer" id="marksLayer"></div>
+
+            <div class="column text-column">
+                <div class="header-box-right">
+                    ٢. أَصِلُ الْكَلَامَ بِصَاحِبِهِ بِوَصْلِ النُّقْطَةِ الصَّفْرَاءِ بِمَا يُنَاسِبُهَا:
+                </div>
+
+                <div class="text-card" data-correct-char="badr" id="phrase-1">
+                    <div class="dot text-dot" data-type="text" data-id="phrase-1"></div>
+                    <span class="text-phrase">أَنَا أُحِبُّ أَبِي وَأُمِّي</span>
+                </div>
+                
+                <div class="text-card" data-correct-char="abeer" id="phrase-2">
+                    <div class="dot text-dot" data-type="text" data-id="phrase-2"></div>
+                    <span class="text-phrase">... وَأَنَا مِثْلُكَ أُحِبُّهُمَا</span>
+                </div>
+            </div>
+
+            <div class="column images-column">
+                <div class="character-container" data-char="abeer" id="card-abeer">
+                    <div class="img-wrapper">
+                        <img src="abeer.png" alt="عبير">
+                        <div class="dot char-dot" data-type="char" data-id="card-abeer"></div>
+                    </div>
+                </div>
+                
+                <div class="character-container" data-char="badr" id="card-badr">
+                    <div class="img-wrapper">
+                        <img src="badr.png" alt="بدر">
+                        <div class="dot char-dot" data-type="char" data-id="card-badr"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-controls">
+            <button class="control-btn btn-exit" onclick="console.log('خروج')">خُرُوج</button>
+            <button class="control-btn btn-reset" onclick="resetActivity()">إِعَادَةُ السُّؤَالِ</button>
+            <button class="control-btn btn-check" onclick="checkAnswers()">تَحَقَّقْ مِنَ الإِجَابَةِ</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedTextCard = null;
+        const activeConnections = {}; 
+
+        const lineColors = {
+            badr: '#4caf50',   
+            abeer: '#e91e63'   
+        };
+
+        let draggingDot = null;
+        let tempLine = null;
+
+        // دعم اختيار الكروت المتتالي باللمس أو النقر
+        document.querySelectorAll('.text-card').forEach(card => {
+            card.addEventListener('pointerdown', (e) => {
+                if (e.target.classList.contains('dot')) return;
+                document.querySelectorAll('.text-card').forEach(c => c.classList.remove('selected'));
+                selectedTextCard = card;
+                card.classList.add('selected');
+            });
+        });
+
+        document.querySelectorAll('.character-container').forEach(card => {
+            card.addEventListener('pointerdown', (e) => {
+                if (e.target.classList.contains('dot')) return;
+                if (!selectedTextCard) return;
+
+                const textId = selectedTextCard.id;
+                const charId = card.dataset.char;
+
+                for (let key in activeConnections) {
+                    if (activeConnections[key] === charId || key === textId) {
+                        delete activeConnections[key];
+                    }
+                }
+
+                activeConnections[textId] = charId;
+                selectedTextCard.classList.remove('selected');
+                selectedTextCard = null;
+
+                document.getElementById('marksLayer').innerHTML = ''; 
+                drawConnectingLines();
+            });
+        });
+
+        // نظام السحب والإفلات الشامل والمحسن للموبايل (PointerEvents)
+        document.querySelectorAll('.dot').forEach(dot => {
+            dot.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                draggingDot = dot;
+                dot.setPointerCapture(e.pointerId);
+                
+                if (!tempLine) {
+                    tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    tempLine.setAttribute('stroke-width', '5');
+                    tempLine.setAttribute('stroke', '#ffd54f');
+                    tempLine.setAttribute('stroke-dasharray', '6,4');
+                    document.getElementById('svgLayer').appendChild(tempLine);
+                }
+            });
+
+            dot.addEventListener('pointermove', (e) => {
+                if (!draggingDot) return;
+                
+                const gameArea = document.getElementById('gameArea');
+                const rect = gameArea.getBoundingClientRect();
+                const startRect = draggingDot.getBoundingClientRect();
+
+                let x1 = startRect.left + startRect.width / 2 - rect.left;
+                let y1 = startRect.top + startRect.height / 2 - rect.top;
+                let x2 = e.clientX - rect.left;
+                let y2 = e.clientY - rect.top;
+
+                const oppositeType = draggingDot.dataset.type === 'text' ? 'char' : 'text';
+                const targetDots = document.querySelectorAll(`.dot[data-type="${oppositeType}"]`);
+                
+                targetDots.forEach(tDot => {
+                    const tRect = tDot.getBoundingClientRect();
+                    const targetX = tRect.left + tRect.width / 2 - rect.left;
+                    const targetY = tRect.top + tRect.height / 2 - rect.top;
+                    const distance = Math.hypot(x2 - targetX, y2 - targetY);
+                    
+                    if (distance < 50) { // حساسية المغناطيس
+                        x2 = targetX;
+                        y2 = targetY;
+                    }
+                });
+
+                tempLine.setAttribute('x1', x1);
+                tempLine.setAttribute('y1', y1);
+                tempLine.setAttribute('x2', x2);
+                tempLine.setAttribute('y2', y2);
+            });
+
+            dot.addEventListener('pointerup', (e) => {
+                if (!draggingDot) return;
+                
+                if (tempLine) {
+                    tempLine.remove();
+                    tempLine = null;
+                }
+
+                const gameArea = document.getElementById('gameArea');
+                const rect = gameArea.getBoundingClientRect();
+                const oppositeType = draggingDot.dataset.type === 'text' ? 'char' : 'text';
+                const targetDots = document.querySelectorAll(`.dot[data-type="${oppositeType}"]`);
+                
+                let snappedDot = null;
+                let closestDistance = 50; 
+
+                targetDots.forEach(tDot => {
+                    const tRect = tDot.getBoundingClientRect();
+                    const targetX = tRect.left + tRect.width / 2 - rect.left;
+                    const targetY = tRect.top + tRect.height / 2 - rect.top;
+                    const currentX = e.clientX - rect.left;
+                    const currentY = e.clientY - rect.top;
+                    const distance = Math.hypot(currentX - targetX, currentY - targetY);
+
+                    if (distance < closestDistance) {
+                        closestDistance = distance;
+                        snappedDot = tDot;
+                    }
+                });
+
+                if (snappedDot) {
+                    const textDot = draggingDot.dataset.type === 'text' ? draggingDot : snappedDot;
+                    const charDot = draggingDot.dataset.type === 'char' ? draggingDot : snappedDot;
+                    const textCard = textDot.closest('.text-card');
+                    const charCard = charDot.closest('.character-container');
+
+                    for (let key in activeConnections) {
+                        if (activeConnections[key] === charCard.dataset.char || key === textCard.id) {
+                            delete activeConnections[key];
+                        }
+                    }
+                    activeConnections[textCard.id] = charCard.dataset.char;
+                    document.getElementById('marksLayer').innerHTML = ''; 
+                }
+
+                draggingDot.releasePointerCapture(e.pointerId);
+                draggingDot = null;
+                drawConnectingLines();
+            });
+        });
+
+        function drawConnectingLines() {
+            const svg = document.getElementById('svgLayer');
+            svg.innerHTML = '';
+            const areaRect = document.getElementById('gameArea').getBoundingClientRect();
+
+            document.querySelectorAll('.text-card').forEach(c => {
+                c.style.borderColor = '#4caf50';
+                c.style.backgroundColor = '#ffffff';
+            });
+
+            for (let textId in activeConnections) {
+                const charId = activeConnections[textId];
+                const textCard = document.getElementById(textId);
+                const charCard = document.getElementById(`card-${charId}`);
+
+                if (!textCard || !charCard) continue;
+
+                const textDot = textCard.querySelector('.text-dot').getBoundingClientRect();
+                const charDot = charCard.querySelector('.char-dot').getBoundingClientRect();
+
+                const x1 = textDot.left + textDot.width / 2 - areaRect.left;
+                const y1 = textDot.top + textDot.height / 2 - areaRect.top;
+                const x2 = charDot.left + charDot.width / 2 - areaRect.left;
+                const y2 = charDot.top + charDot.height / 2 - areaRect.top;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('id', `line-${textId}`);
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', lineColors[charId]);
+                line.setAttribute('stroke-width', '5');
+                line.setAttribute('stroke-linecap', 'round');
+
+                svg.appendChild(line);
+                textCard.style.borderColor = lineColors[charId];
+            }
+        }
+
+        function launchCelebration() {
+            const items = ['🎈', '🎁', '🎉', '✨', '🎈', '🎁'];
+            for (let i = 0; i < 25; i++) {
+                setTimeout(() => {
+                    const element = document.createElement('div');
+                    element.className = 'celebration-element';
+                    element.innerText = items[Math.floor(Math.random() * items.length)];
+                    element.style.left = Math.random() * 90 + 5 + '%';
+                    element.style.animationDelay = Math.random() * 0.3 + 's';
+                    document.body.appendChild(element);
+                    
+                    element.addEventListener('animationend', () => element.remove());
+                }, i * 90);
+            }
+        }
+
+        function checkAnswers() {
+            const keys = Object.keys(activeConnections);
+            if (keys.length < 2) return; 
+
+            const marksLayer = document.getElementById('marksLayer');
+            marksLayer.innerHTML = ''; 
+            const areaRect = document.getElementById('gameArea').getBoundingClientRect();
+
+            let isPerfect = true;
+            keys.forEach(textId => {
+                const textCard = document.getElementById(textId);
+                const charCard = document.getElementById(`card-${activeConnections[textId]}`);
+                const userConnectedChar = activeConnections[textId];
+                const line = document.getElementById(`line-${textId}`);
+                
+                const textDotRect = textCard.querySelector('.text-dot').getBoundingClientRect();
+                const charDotRect = charCard.querySelector('.char-dot').getBoundingClientRect();
+                
+                const x1 = textDotRect.left + textDotRect.width / 2;
+                const y1 = textDotRect.top + textDotRect.height / 2;
+                const x2 = charDotRect.left + charDotRect.width / 2;
+                const y2 = charDotRect.top + charDotRect.height / 2;
+
+                // الحفاظ على تباعد علامات التصحيح لمنع التداخل على الشاشتين
+                const ratio = (textId === 'phrase-1') ? 0.35 : 0.65;
+                
+                const targetX = (x1 + (x2 - x1) * ratio) - areaRect.left;
+                const targetY = (y1 + (y2 - y1) * ratio) - areaRect.top;
+
+                const markElement = document.createElement('div');
+                markElement.className = 'feedback-mark';
+                markElement.style.left = `${targetX}px`;
+                markElement.style.top = `${targetY}px`;
+
+                if (textCard.dataset.correctChar === userConnectedChar) {
+                    textCard.style.backgroundColor = '#e8f5e9'; 
+                    textCard.style.borderColor = '#4caf50';
+                    if (line) line.setAttribute('stroke', '#4caf50');
+                    markElement.innerText = '✅';
+                } else {
+                    textCard.style.backgroundColor = '#ffebee'; 
+                    textCard.style.borderColor = '#f44336';
+                    if (line) line.setAttribute('stroke', '#f44336');
+                    markElement.innerText = '❌';
+                    isPerfect = false;
+                }
+
+                marksLayer.appendChild(markElement);
+            });
+
+            if (isPerfect) {
+                launchCelebration(); 
+            }
+        }
+
+        function resetActivity() {
+            for (let key in activeConnections) delete activeConnections[key];
+            document.getElementById('svgLayer').innerHTML = '';
+            document.getElementById('marksLayer').innerHTML = '';
+            document.querySelectorAll('.text-card').forEach(card => {
+                card.style.borderColor = '#4caf50';
+                card.style.backgroundColor = '#ffffff';
+                card.classList.remove('selected');
+            });
+            selectedTextCard = null;
+        }
+
+        // إعادة ضبط الخطوط تلقائياً عند تغيير تدوير الشاشة (Orientation) في الموبايل
+        window.addEventListener('resize', () => {
+            drawConnectingLines();
+            document.getElementById('marksLayer').innerHTML = ''; 
+        });
+    </script>
+</body>
+</html>
